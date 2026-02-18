@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can read/write their own document
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Books are read-only for all authenticated users
+    match /books/{bookId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Admin only (via Firebase console or Cloud Functions)
+    }
+
+    // Segments are read-only for all authenticated users
+    match /segments/{segmentId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Questions are read-only for all authenticated users
+    // Cloud Functions write questions
+    match /questions/{segmentId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Reading sessions: users can read/write their own sessions
+    match /readingSessions/{sessionId} {
+      allow read: if request.auth != null
+        && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.userId == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Scheduled notifications: readable by the user, writable by Cloud Functions only
+    match /scheduledNotifications/{notifId} {
+      allow read: if request.auth != null
+        && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+  }
+}
