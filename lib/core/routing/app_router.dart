@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../presentation/auth/providers/auth_provider.dart';
+import '../../data/providers.dart';
 import '../../presentation/auth/screens/auth_screen.dart';
 import '../../presentation/home/screens/home_screen.dart';
 import '../../presentation/onboarding/screens/onboarding_screen.dart';
@@ -14,15 +14,27 @@ import '../../presentation/paywall/screens/paywall_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
+  final currentUser = ref.watch(currentUserProvider);
 
   return GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
       final isLoggedIn = authState.valueOrNull != null;
       final isAuthRoute = state.matchedLocation == '/auth';
+      final isOnboardingRoute = state.matchedLocation == '/onboarding';
 
+      // Not logged in → auth screen
       if (!isLoggedIn && !isAuthRoute) return '/auth';
       if (isLoggedIn && isAuthRoute) return '/';
+
+      // Logged in but onboarding not completed → onboarding screen
+      final user = currentUser.valueOrNull;
+      if (isLoggedIn &&
+          user != null &&
+          !user.onboardingCompleted &&
+          !isOnboardingRoute) {
+        return '/onboarding';
+      }
 
       return null;
     },

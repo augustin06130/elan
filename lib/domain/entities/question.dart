@@ -4,6 +4,7 @@ class Question {
   final String questionText;
   final String correctAnswer;
   final List<String> options;
+  final String? excerpt;
 
   const Question({
     required this.id,
@@ -11,5 +12,6 @@ class Question {
     required this.questionText,
     required this.correctAnswer,
     required this.options,
+    this.excerpt,
   });
 }

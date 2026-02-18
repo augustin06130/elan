@@ -8,6 +8,7 @@ class QuestionModel {
   final String questionText;
   final String correctAnswer;
   final List<String> options;
+  final String? excerpt;
 
   const QuestionModel({
     required this.id,
@@ -15,6 +16,7 @@ class QuestionModel {
     required this.questionText,
     required this.correctAnswer,
     required this.options,
+    this.excerpt,
   });
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
@@ -24,6 +26,7 @@ class QuestionModel {
       questionText: json['questionText'] as String,
       correctAnswer: json['correctAnswer'] as String,
       options: List<String>.from(json['options'] as List),
+      excerpt: json['excerpt'] as String?,
     );
   }
 
@@ -39,6 +42,7 @@ class QuestionModel {
       questionText: question.questionText,
       correctAnswer: question.correctAnswer,
       options: List<String>.from(question.options),
+      excerpt: question.excerpt,
     );
   }
 
@@ -49,6 +53,7 @@ class QuestionModel {
       'questionText': questionText,
       'correctAnswer': correctAnswer,
       'options': options,
+      if (excerpt != null) 'excerpt': excerpt,
     };
   }
 
@@ -59,6 +64,7 @@ class QuestionModel {
       questionText: questionText,
       correctAnswer: correctAnswer,
       options: List<String>.from(options),
+      excerpt: excerpt,
     );
   }
 }

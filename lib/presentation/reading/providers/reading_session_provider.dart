@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../data/providers.dart';
+import '../../../domain/entities/reading_session.dart';
 
 class ReadingSessionState {
   final String segmentId;
@@ -49,9 +51,11 @@ class ReadingSessionState {
 }
 
 class ReadingSessionNotifier extends StateNotifier<ReadingSessionState> {
+  final Ref _ref;
   Timer? _timer;
+  ReadingSession? _session;
 
-  ReadingSessionNotifier() : super(const ReadingSessionState());
+  ReadingSessionNotifier(this._ref) : super(const ReadingSessionState());
 
   Future<void> startSession(String segmentId, String sessionId) async {
     state = state.copyWith(
@@ -60,34 +64,35 @@ class ReadingSessionNotifier extends StateNotifier<ReadingSessionState> {
       isLoading: true,
     );
 
-    // TODO: Fetch segment text from repository
-    // For now, use placeholder text
-    const placeholderText =
-        'Il est des lieux où souffle l\'esprit. Il est des lieux qui tirent l\'âme de sa léthargie, '
-        'des lieux enveloppés, baignés de mystère, élus de toute éternité pour être le siège de '
-        'l\'émotion religieuse. L\'étroite plate-forme de Sion-Vaudémont, en Lorraine, '
-        'est un de ces lieux qui inspirent. C\'est une colline inspirée.\n\n'
-        'Quand je la vis pour la première fois, elle se présentait avec les traits d\'une '
-        'haute falaise dominant un vaste panorama de bois, de villages et de prairies. '
-        'Au sommet, une chapelle de pèlerinage, quelques arbres, une maison de gardien, '
-        'et surtout un silence qui saisissait l\'âme.\n\n'
-        'La colline inspirée... Je ne sais pas de mots qui soient plus beaux, plus riches, '
-        'qui nous proposent une plus haute image. Quelle merveille que cette colline éternelle '
-        'où depuis les temps les plus anciens des hommes sont venus avec leurs prières !\n\n'
-        'Sur cette colline, le vent du ciel et le sentiment du divin vous saisissent. '
-        'On y éprouve un besoin de s\'élever, de marcher dans le ciel. '
-        'C\'est comme si l\'on entendait une voix qui vous dit : « Monte plus haut. »';
+    try {
+      // Fetch segment text from Firestore
+      final segment =
+          await _ref.read(readingRepositoryProvider).getSegment(segmentId);
 
-    final totalSeconds = AppConstants.freeReadingDurationMinutes * 60;
+      // Get user's reading duration
+      final user = _ref.read(currentUserProvider).valueOrNull;
+      final durationMinutes = user?.isPremium == true
+          ? (user?.readingDuration ?? AppConstants.freeReadingDurationMinutes)
+          : AppConstants.freeReadingDurationMinutes;
+      final totalSeconds = durationMinutes * 60;
 
-    state = state.copyWith(
-      segmentText: placeholderText,
-      totalSeconds: totalSeconds,
-      remainingSeconds: totalSeconds,
-      isLoading: false,
-    );
+      // Keep reference to active session
+      _session = _ref.read(activeSessionProvider);
 
-    _startTimer();
+      state = state.copyWith(
+        segmentText: segment.text,
+        totalSeconds: totalSeconds,
+        remainingSeconds: totalSeconds,
+        isLoading: false,
+      );
+
+      _startTimer();
+    } catch (e) {
+      state = state.copyWith(
+        segmentText: 'Erreur de chargement du texte.',
+        isLoading: false,
+      );
+    }
   }
 
   void _startTimer() {
@@ -98,10 +103,25 @@ class ReadingSessionNotifier extends StateNotifier<ReadingSessionState> {
       if (state.remainingSeconds <= 1) {
         timer.cancel();
         state = state.copyWith(remainingSeconds: 0, isCompleted: true);
+        _completeSession();
       } else {
         state = state.copyWith(remainingSeconds: state.remainingSeconds - 1);
       }
     });
+  }
+
+  Future<void> _completeSession() async {
+    if (_session == null) return;
+    try {
+      final completed = await _ref
+          .read(completeReadingSessionProvider)
+          .call(_session!);
+      // Update active session with completedAt
+      _ref.read(activeSessionProvider.notifier).state = completed;
+      _session = completed;
+    } catch (_) {
+      // Session completion failed silently — will retry on next app open
+    }
   }
 
   void pauseTimer() {
@@ -114,7 +134,15 @@ class ReadingSessionNotifier extends StateNotifier<ReadingSessionState> {
 
   void failSession() {
     _timer?.cancel();
-    // TODO: Update session in Firestore as failed
+    if (_session != null) {
+      // Mark session as failed in Firestore
+      final failedSession = _session!.copyWith(
+        completedAt: DateTime.now(),
+        isSuccessful: false,
+      );
+      _ref.read(readingRepositoryProvider).updateSession(failedSession);
+      _ref.read(activeSessionProvider.notifier).state = null;
+    }
   }
 
   @override
@@ -126,5 +154,5 @@ class ReadingSessionNotifier extends StateNotifier<ReadingSessionState> {
 
 final readingSessionProvider =
     StateNotifierProvider<ReadingSessionNotifier, ReadingSessionState>((ref) {
-  return ReadingSessionNotifier();
+  return ReadingSessionNotifier(ref);
 });

@@ -56,5 +56,9 @@ functions/lib/
 # Generated mocks
 *.mocks.dart
 
+# Scripts
+scripts/node_modules/
+scripts/seed_data.json
+
 # Environment
 .env

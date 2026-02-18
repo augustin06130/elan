@@ -2,7 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../auth/providers/auth_provider.dart';
+import '../../../core/services/notification_service.dart';
+import '../../../data/providers.dart';
 
 class OnboardingState {
   final int preferredTimeStart;
@@ -46,19 +47,23 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
   }
 
   Future<void> completeOnboarding() async {
-    // Save to SharedPreferences
+    // Request notification permissions (shows system dialog)
+    await requestNotificationPermission();
+
+    // Save to SharedPreferences as fallback
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('onboarding_completed', true);
 
-    // Save to Firestore via user repository
-    final authState = _ref.read(authStateProvider);
-    final uid = authState.valueOrNull?.uid;
+    // Save to Firestore
+    final authUser = _ref.read(authStateProvider).valueOrNull;
+    final uid = authUser?.uid;
     if (uid != null) {
-      // Will be connected to UserRepository once data layer is complete
-      // For now, just save locally
-      await prefs.setInt('preferred_time_start', state.preferredTimeStart);
-      await prefs.setInt('preferred_time_end', state.preferredTimeEnd);
-      await prefs.setInt('reading_duration', state.readingDuration);
+      await _ref.read(userRepositoryProvider).updateUserFields(uid, {
+        'preferredTimeStart': state.preferredTimeStart,
+        'preferredTimeEnd': state.preferredTimeEnd,
+        'readingDuration': state.readingDuration,
+        'onboardingCompleted': true,
+      });
     }
   }
 }
@@ -69,6 +74,11 @@ final onboardingNotifierProvider =
 });
 
 final isOnboardingCompletedProvider = FutureProvider<bool>((ref) async {
+  // Check Firestore user first
+  final user = ref.watch(currentUserProvider).valueOrNull;
+  if (user != null) return user.onboardingCompleted;
+
+  // Fallback to SharedPreferences
   final prefs = await SharedPreferences.getInstance();
   return prefs.getBool('onboarding_completed') ?? false;
 });

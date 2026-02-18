@@ -14,13 +14,16 @@ interface Question {
   questionText: string;
   correctAnswer: string;
   options: string[];
+  excerpt: string;
 }
 
 /**
  * Callable Cloud Function that generates 3 comprehension questions for a segment
  * using the Claude API.
  */
-export const generateQuestions = functions.https.onCall(
+export const generateQuestions = functions
+  .region("europe-west1")
+  .https.onCall(
   async (data: { segmentId: string }, context) => {
     // Verify authentication
     if (!context.auth) {
@@ -66,42 +69,25 @@ export const generateQuestions = functions.https.onCall(
     const segmentText = segmentDoc.data()?.text;
 
     // Call Claude API
-    const apiKey = functions.config().anthropic?.api_key;
+    const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
       throw new functions.https.HttpsError(
         "internal",
-        "Anthropic API key not configured"
+        "ANTHROPIC_API_KEY not configured in .env"
       );
     }
 
     const client = new Anthropic({ apiKey });
 
     const message = await client.messages.create({
-      model: "claude-sonnet-4-20250514",
+      model: "claude-haiku-4-5-20251001",
       max_tokens: 1024,
       messages: [
         {
           role: "user",
-          content: `Tu es un professeur de littérature française. À partir du texte suivant, génère exactement 3 questions de compréhension factuelle (QCM).
-
-Chaque question doit :
-- Porter sur des faits explicites du texte (noms, lieux, événements, détails)
-- Avoir exactement 4 options de réponse
-- Avoir une seule bonne réponse
-- Ne PAS demander d'interprétation ou d'opinion
-
-Réponds UNIQUEMENT en JSON valide avec ce format exact :
-{
-  "questions": [
-    {
-      "questionText": "La question...",
-      "correctAnswer": "La bonne réponse",
-      "options": ["Option A", "Option B", "Option C", "Option D"]
-    }
-  ]
-}
-
-La bonne réponse DOIT être incluse dans les options.
+          content: `Génère 3 QCM factuels (noms, lieux, événements) sur ce texte. Pour chaque question, inclus un court extrait du texte (1-2 phrases) où se trouve la réponse. Réponds uniquement en JSON :
+{"questions":[{"questionText":"...","correctAnswer":"...","options":["A","B","C","D"],"excerpt":"..."}]}
+Bonne réponse incluse dans options, position variée. L'extrait doit être une citation exacte du texte.
 
 Texte :
 ${segmentText}`,
@@ -125,12 +111,13 @@ ${segmentText}`,
 
     // Format and save questions
     const questions: Question[] = parsedQuestions.questions.map(
-      (q: { questionText: string; correctAnswer: string; options: string[] }, i: number) => ({
+      (q: { questionText: string; correctAnswer: string; options: string[]; excerpt?: string }, i: number) => ({
         id: `${segmentId}_q${i + 1}`,
         segmentId,
         questionText: q.questionText,
         correctAnswer: q.correctAnswer,
         options: q.options,
+        excerpt: q.excerpt || "",
       })
     );
 

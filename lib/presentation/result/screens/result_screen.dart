@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../data/providers.dart';
 import '../widgets/streak_animation.dart';
 
 class ResultScreen extends ConsumerStatefulWidget {
@@ -29,10 +30,30 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
     if (isSuccess) {
       HapticFeedback.heavyImpact();
     }
+    // Validate answers and update streak in Firestore
+    Future.microtask(() => _validateResults());
   }
 
   bool get isSuccess =>
       widget.correctAnswers >= AppConstants.requiredCorrectAnswers;
+
+  Future<void> _validateResults() async {
+    final session = ref.read(activeSessionProvider);
+    final user = ref.read(currentUserProvider).valueOrNull;
+    if (session == null || user == null) return;
+
+    try {
+      await ref.read(validateAnswersProvider).call(
+            session: session,
+            user: user,
+            correctAnswers: widget.correctAnswers,
+          );
+      // Clear active session
+      ref.read(activeSessionProvider.notifier).state = null;
+    } catch (_) {
+      // Validation failed silently — streak may not update
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

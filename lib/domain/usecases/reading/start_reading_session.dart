@@ -4,6 +4,11 @@ import '../../entities/user.dart';
 import '../../repositories/reading_repository.dart';
 import '../../repositories/user_repository.dart';
 
+class AlreadyReadTodayException implements Exception {
+  @override
+  String toString() => 'Vous avez déjà lu aujourd\'hui. Revenez demain !';
+}
+
 class StartReadingSessionResult {
   final ReadingSession session;
   final Segment segment;
@@ -25,6 +30,10 @@ class StartReadingSession {
     final existingSession =
         await _readingRepository.getTodaySession(user.uid);
     if (existingSession != null) {
+      // Free users: cannot start a new session if today's is already completed
+      if (!user.isPremium && existingSession.completedAt != null) {
+        throw AlreadyReadTodayException();
+      }
       final segment =
           await _readingRepository.getSegment(existingSession.segmentId);
       return StartReadingSessionResult(

@@ -6,20 +6,26 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
+const BATCH_LIMIT = 499;
 
 /**
- * Runs every night at 00:00 UTC.
+ * Runs every night at 00:00 Europe/Paris.
  * For each user, generates a random notification time within their preferred window.
  */
-export const scheduleNotifications = functions.pubsub
-  .schedule("0 0 * * *")
+export const scheduleNotifications = functions
+  .region("europe-west1")
+  .pubsub.schedule("0 0 * * *")
   .timeZone("Europe/Paris")
   .onRun(async () => {
     const usersSnapshot = await db.collection("users").get();
 
-    const batch = db.batch();
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    const ops: Array<{
+      ref: FirebaseFirestore.DocumentReference;
+      data: Record<string, unknown>;
+    }> = [];
 
     for (const userDoc of usersSnapshot.docs) {
       const user = userDoc.data();
@@ -34,17 +40,28 @@ export const scheduleNotifications = functions.pubsub
       const scheduledTime = new Date(today);
       scheduledTime.setHours(randomHour, randomMinute, 0, 0);
 
-      const notifRef = db.collection("scheduledNotifications").doc();
-      batch.set(notifRef, {
-        userId: userDoc.id,
-        scheduledTime: admin.firestore.Timestamp.fromDate(scheduledTime),
-        sent: false,
-        sessionStarted: false,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      ops.push({
+        ref: db.collection("scheduledNotifications").doc(),
+        data: {
+          userId: userDoc.id,
+          scheduledTime: admin.firestore.Timestamp.fromDate(scheduledTime),
+          sent: false,
+          sessionStarted: false,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        },
       });
     }
 
-    await batch.commit();
+    // Commit in batches of BATCH_LIMIT
+    for (let i = 0; i < ops.length; i += BATCH_LIMIT) {
+      const batch = db.batch();
+      const chunk = ops.slice(i, i + BATCH_LIMIT);
+      for (const op of chunk) {
+        batch.set(op.ref, op.data);
+      }
+      await batch.commit();
+    }
+
     console.log(
       `Scheduled notifications for ${usersSnapshot.size} users`
     );
@@ -54,8 +71,9 @@ export const scheduleNotifications = functions.pubsub
  * Runs every minute.
  * Sends FCM notifications for scheduled notifications whose time has passed.
  */
-export const sendDueNotifications = functions.pubsub
-  .schedule("* * * * *")
+export const sendDueNotifications = functions
+  .region("europe-west1")
+  .pubsub.schedule("* * * * *")
   .timeZone("Europe/Paris")
   .onRun(async () => {
     const now = admin.firestore.Timestamp.now();
@@ -68,7 +86,10 @@ export const sendDueNotifications = functions.pubsub
 
     if (dueNotifications.empty) return;
 
-    const batch = db.batch();
+    const updateOps: Array<{
+      ref: FirebaseFirestore.DocumentReference;
+      data: Record<string, unknown>;
+    }> = [];
 
     for (const notifDoc of dueNotifications.docs) {
       const notif = notifDoc.data();
@@ -99,17 +120,47 @@ export const sendDueNotifications = functions.pubsub
               },
             },
           });
-        } catch (error) {
-          console.error(
-            `Failed to send notification to user ${notif.userId}:`,
-            error
-          );
+        } catch (error: unknown) {
+          const errorCode = (error as { code?: string })?.code;
+          // Clean up invalid/expired FCM tokens
+          if (
+            errorCode === "messaging/registration-token-not-registered" ||
+            errorCode === "messaging/invalid-registration-token"
+          ) {
+            await db
+              .collection("users")
+              .doc(notif.userId)
+              .update({ fcmToken: admin.firestore.FieldValue.delete() });
+            console.log(
+              `Removed invalid FCM token for user ${notif.userId}`
+            );
+          } else {
+            console.error(
+              `Failed to send notification to user ${notif.userId}:`,
+              error
+            );
+          }
         }
       }
 
-      batch.update(notifDoc.ref, { sent: true });
+      updateOps.push({
+        ref: notifDoc.ref,
+        data: {
+          sent: true,
+          sentAt: admin.firestore.FieldValue.serverTimestamp(),
+        },
+      });
     }
 
-    await batch.commit();
+    // Batch update sent flags
+    for (let i = 0; i < updateOps.length; i += BATCH_LIMIT) {
+      const batch = db.batch();
+      const chunk = updateOps.slice(i, i + BATCH_LIMIT);
+      for (const op of chunk) {
+        batch.update(op.ref, op.data);
+      }
+      await batch.commit();
+    }
+
     console.log(`Sent ${dueNotifications.size} notifications`);
   });

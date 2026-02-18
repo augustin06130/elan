@@ -1,0 +1,40 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "elan-3f58c",
+          "appId": "1:965658298418:android:9ff2e7861d86ba76a3942b",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "elan-3f58c",
+          "appId": "1:965658298418:ios:ef7e8d4e6a234ae8a3942b",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "elan-3f58c",
+          "configurations": {
+            "android": "1:965658298418:android:9ff2e7861d86ba76a3942b",
+            "ios": "1:965658298418:ios:ef7e8d4e6a234ae8a3942b"
+          }
+        }
+      }
+    }
+  },
+  "functions": {
+    "source": "functions",
+    "predeploy": [
+      "npm --prefix \"$RESOURCE_DIR\" run build"
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

@@ -1,3 +1,5 @@
+import 'package:cloud_functions/cloud_functions.dart';
+
 import '../../domain/entities/question.dart';
 import '../../domain/repositories/question_repository.dart';
 import '../datasources/question_datasource.dart';
@@ -15,12 +17,21 @@ class QuestionRepositoryImpl implements QuestionRepository {
   }
 
   @override
-  Future<List<Question>> generateQuestions(String segmentId) {
-    // TODO: Call Cloud Functions to generate questions via AI
-    throw UnimplementedError(
-      'generateQuestions is not yet implemented. '
-      'This will call a Cloud Function to generate questions for segment $segmentId.',
+  Future<List<Question>> generateQuestions(String segmentId) async {
+    final callable = FirebaseFunctions.instanceFor(region: 'europe-west1')
+        .httpsCallable('generateQuestions');
+
+    final result = await callable.call<Map<String, dynamic>>(
+      {'segmentId': segmentId},
     );
+
+    final data = result.data;
+    final questions = (data['questions'] as List<dynamic>)
+        .map((q) => QuestionModel.fromJson(q as Map<String, dynamic>))
+        .map((model) => model.toEntity())
+        .toList();
+
+    return questions;
   }
 
   @override

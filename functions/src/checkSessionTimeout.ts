@@ -6,14 +6,16 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
+const BATCH_LIMIT = 499;
 
 /**
  * Runs every 5 minutes.
  * Checks for notifications sent > 30 minutes ago without a started session.
  * Marks them as failed and resets the user's streak if needed.
  */
-export const checkSessionTimeout = functions.pubsub
-  .schedule("*/5 * * * *")
+export const checkSessionTimeout = functions
+  .region("europe-west1")
+  .pubsub.schedule("*/5 * * * *")
   .timeZone("Europe/Paris")
   .onRun(async () => {
     const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
@@ -29,7 +31,10 @@ export const checkSessionTimeout = functions.pubsub
 
     if (expiredNotifications.empty) return;
 
-    const batch = db.batch();
+    const updates: Array<{
+      ref: FirebaseFirestore.DocumentReference;
+      data: Record<string, unknown>;
+    }> = [];
 
     for (const notifDoc of expiredNotifications.docs) {
       const notif = notifDoc.data();
@@ -53,15 +58,29 @@ export const checkSessionTimeout = functions.pubsub
 
       if (sessions.empty) {
         // No session started: reset streak
-        const userRef = db.collection("users").doc(notif.userId);
-        batch.update(userRef, { streak: 0 });
+        updates.push({
+          ref: db.collection("users").doc(notif.userId),
+          data: { streak: 0 },
+        });
       }
 
       // Mark notification as processed
-      batch.update(notifDoc.ref, { sessionStarted: true });
+      updates.push({
+        ref: notifDoc.ref,
+        data: { sessionStarted: true },
+      });
     }
 
-    await batch.commit();
+    // Commit in batches
+    for (let i = 0; i < updates.length; i += BATCH_LIMIT) {
+      const batch = db.batch();
+      const chunk = updates.slice(i, i + BATCH_LIMIT);
+      for (const op of chunk) {
+        batch.update(op.ref, op.data);
+      }
+      await batch.commit();
+    }
+
     console.log(
       `Processed ${expiredNotifications.size} expired notifications`
     );

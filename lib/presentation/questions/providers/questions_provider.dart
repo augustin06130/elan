@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../data/providers.dart';
 import '../../../domain/entities/question.dart';
 
 class QuestionsState {
@@ -45,50 +46,35 @@ class QuestionsState {
 }
 
 class QuestionsNotifier extends StateNotifier<QuestionsState> {
-  QuestionsNotifier() : super(const QuestionsState());
+  final Ref _ref;
+
+  QuestionsNotifier(this._ref) : super(const QuestionsState());
 
   Future<void> loadQuestions(String segmentId) async {
     state = state.copyWith(isLoading: true);
 
-    // TODO: Fetch from repository
-    // For now, use placeholder questions
-    final questions = [
-      Question(
-        id: '1',
-        segmentId: segmentId,
-        questionText: 'Quel est le lieu décrit dans ce passage ?',
-        correctAnswer: 'Sion-Vaudémont',
-        options: ['Sion-Vaudémont', 'Mont-Saint-Michel', 'Vézelay', 'Chartres'],
-      ),
-      Question(
-        id: '2',
-        segmentId: segmentId,
-        questionText: 'Que se trouve au sommet de la colline ?',
-        correctAnswer: 'Une chapelle de pèlerinage',
-        options: [
-          'Une chapelle de pèlerinage',
-          'Un château fort',
-          'Un monastère',
-          'Une tour d\'observation',
-        ],
-      ),
-      Question(
-        id: '3',
-        segmentId: segmentId,
-        questionText: 'Dans quelle région se situe la colline ?',
-        correctAnswer: 'En Lorraine',
-        options: ['En Lorraine', 'En Provence', 'En Bretagne', 'En Alsace'],
-      ),
-    ];
+    try {
+      final user = _ref.read(currentUserProvider).valueOrNull;
+      if (user == null) {
+        state = state.copyWith(isLoading: false);
+        return;
+      }
 
-    state = state.copyWith(
-      questions: questions,
-      isLoading: false,
-      currentQuestionIndex: 0,
-      correctAnswers: 0,
-      hasAnsweredCurrent: false,
-      isFinished: false,
-    );
+      final questions = await _ref
+          .read(getQuestionsForSegmentProvider)
+          .call(segmentId: segmentId, user: user);
+
+      state = state.copyWith(
+        questions: questions,
+        isLoading: false,
+        currentQuestionIndex: 0,
+        correctAnswers: 0,
+        hasAnsweredCurrent: false,
+        isFinished: false,
+      );
+    } catch (e) {
+      state = state.copyWith(isLoading: false);
+    }
   }
 
   void selectAnswer(String answer) {
@@ -124,5 +110,5 @@ class QuestionsNotifier extends StateNotifier<QuestionsState> {
 
 final questionsProvider =
     StateNotifierProvider<QuestionsNotifier, QuestionsState>((ref) {
-  return QuestionsNotifier();
+  return QuestionsNotifier(ref);
 });
