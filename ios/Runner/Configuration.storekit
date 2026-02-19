@@ -1,0 +1,100 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "8A5D7C3E-B2A1-4F5C-9D8E-1A2B3C4D5E6F",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6759389610",
+    "_developerTeamID" : "4VHMNYSQS7",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "fr",
+    "_storefront" : "FRA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21CB4488-A954-4E72-A8B0-C5D6E7F8A9B0",
+      "localizations" : [
+        {
+          "description" : "Abonnement Premium Élan",
+          "displayName" : "Élan Premium",
+          "locale" : "fr"
+        }
+      ],
+      "name" : "Élan Premium",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "3A4B5C6D-E7F8-4A9B-0C1D-2E3F4A5B6C7D",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Accès premium mensuel à Élan",
+              "displayName" : "Abonnement Mensuel",
+              "locale" : "fr"
+            }
+          ],
+          "productID" : "Abonnement_mensuel",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Abonnement Mensuel",
+          "subscriptionGroupID" : "21CB4488-A954-4E72-A8B0-C5D6E7F8A9B0",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "29.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "7E8F9A0B-1C2D-4E3F-5A6B-7C8D9E0F1A2B",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Accès premium annuel à Élan",
+              "displayName" : "Abonnement Annuel",
+              "locale" : "fr"
+            }
+          ],
+          "productID" : "Abonnement_annuel",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Abonnement Annuel",
+          "subscriptionGroupID" : "21CB4488-A954-4E72-A8B0-C5D6E7F8A9B0",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "type" : "Configuration",
+  "version" : 3
+}

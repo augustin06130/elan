@@ -12,7 +12,7 @@ class AppConstants {
   // Questions
   static const int questionsPerSession = 3;
   static const int optionsPerQuestion = 4;
-  static const int requiredCorrectAnswers = 3;
+  static const int requiredCorrectAnswers = 1;
 
   // Streak
   static const int freeMaxStreak = 3;
@@ -27,7 +27,9 @@ class AppConstants {
   };
 
   // RevenueCat
-  static const String revenueCatApiKeyIos = 'YOUR_REVENUECAT_IOS_KEY';
-  static const String revenueCatApiKeyAndroid = 'YOUR_REVENUECAT_ANDROID_KEY';
+  static const String revenueCatApiKeyIos = 'appl_tiXXUPduOrCzwAvBVmhTuKfFRod';
+  static const String revenueCatApiKeyAndroid = 'appl_tiXXUPduOrCzwAvBVmhTuKfFRod';
   static const String premiumEntitlementId = 'premium';
+  static const String monthlyProductId = 'Abonnement_mensuel';
+  static const String annualProductId = 'Abonnement_annuel';
 }

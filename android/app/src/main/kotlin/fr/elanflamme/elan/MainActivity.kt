@@ -1,4 +1,4 @@
-package com.elan.elan
+package fr.elanflamme.elan
 
 import io.flutter.embedding.android.FlutterActivity
 

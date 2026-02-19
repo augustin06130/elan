@@ -11,6 +11,12 @@ class PaywallScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final subscriptionState = ref.watch(subscriptionProvider);
 
+    ref.listen<SubscriptionState>(subscriptionProvider, (previous, next) {
+      if (previous?.isPremium != true && next.isPremium) {
+        Navigator.of(context).pop();
+      }
+    });
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -43,7 +49,7 @@ class PaywallScreen extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 42),
             // Features list
             ..._features.map((feature) {
               return Padding(
@@ -66,26 +72,36 @@ class PaywallScreen extends ConsumerWidget {
                 ),
               );
             }),
-            const SizedBox(height: 32),
+            const SizedBox(height: 42),
             // Pricing options
             _PricingCard(
               title: 'Annuel',
-              price: '29,99 €/an',
-              subtitle: '2,50 €/mois',
+              price: subscriptionState.annualPackage?.storeProduct.priceString ??
+                  '29,99 €',
+              subtitle: subscriptionState.annualPackage != null
+                  ? '${(subscriptionState.annualPackage!.storeProduct.price / 12).toStringAsFixed(2)} €/mois'
+                  : '2,50 €/mois',
+              period: '/an',
               isRecommended: true,
-              onTap: () {
-                ref.read(subscriptionProvider.notifier).purchaseAnnual();
-              },
+              onTap: subscriptionState.isLoading
+                  ? null
+                  : () {
+                      ref.read(subscriptionProvider.notifier).purchaseAnnual();
+                    },
             ),
             const SizedBox(height: 12),
             _PricingCard(
               title: 'Mensuel',
-              price: '4,99 €/mois',
+              price: subscriptionState.monthlyPackage?.storeProduct.priceString ??
+                  '4,99 €',
               subtitle: '',
+              period: '/mois',
               isRecommended: false,
-              onTap: () {
-                ref.read(subscriptionProvider.notifier).purchaseMonthly();
-              },
+              onTap: subscriptionState.isLoading
+                  ? null
+                  : () {
+                      ref.read(subscriptionProvider.notifier).purchaseMonthly();
+                    },
             ),
             const SizedBox(height: 24),
             if (subscriptionState.isLoading)
@@ -115,7 +131,6 @@ class PaywallScreen extends ConsumerWidget {
     'Durée de lecture au choix (10-30 min)',
     'Choix du livre',
     'Continuité narrative',
-    'Questions générées par IA',
     'Streak illimité',
     'Historique complet et statistiques',
   ];
@@ -125,13 +140,15 @@ class _PricingCard extends StatelessWidget {
   final String title;
   final String price;
   final String subtitle;
+  final String period;
   final bool isRecommended;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _PricingCard({
     required this.title,
     required this.price,
     required this.subtitle,
+    required this.period,
     required this.isRecommended,
     required this.onTap,
   });
@@ -199,7 +216,7 @@ class _PricingCard extends StatelessWidget {
               ),
             ),
             Text(
-              price,
+              '$price$period',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w700,
