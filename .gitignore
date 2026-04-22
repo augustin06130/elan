@@ -62,3 +62,7 @@ scripts/seed_data.json
 
 # Environment
 .env
+
+# Claude Code workspace artifacts
+.claude-sessions/
+.claude/
