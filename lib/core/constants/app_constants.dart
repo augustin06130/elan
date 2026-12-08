@@ -12,7 +12,7 @@ class AppConstants {
   // Questions
   static const int questionsPerSession = 3;
   static const int optionsPerQuestion = 4;
-  static const int requiredCorrectAnswers = 1;
+  static const int requiredCorrectAnswers = 3;
 
   // Streak
   static const int freeMaxStreak = 3;

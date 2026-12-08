@@ -14,7 +14,6 @@ dependencies:
 
   # State management
   flutter_riverpod: ^2.5.0
-  riverpod_annotation: ^2.3.0
 
   # Navigation
   go_router: ^14.0.0
@@ -45,9 +44,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  riverpod_generator: ^2.4.0
-  build_runner: ^2.4.0
-  mockito: ^5.4.0
+  build_runner: ^2.17.1
+  mockito: ^5.9.0
   flutter_lints: ^5.0.0
 
 flutter:
